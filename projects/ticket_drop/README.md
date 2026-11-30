@@ -16,3 +16,5 @@
 - **Boundaries:** no inventory check, payment processing, currency conversion,
   refund authorization, or generic schema evolution in this slice. The total
   measures signed event activity, not settlement or general-ledger revenue.
+
+See the [Kafka crash drill](KAFKA.md) for the tested single-broker version of this incident.

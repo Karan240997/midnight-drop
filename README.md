@@ -24,10 +24,19 @@ also cover event ID collisions, a refund arriving before its sale, and rollback
 of a partially processed batch. This is a local reference implementation,
 not a deployed Kafka or Snowflake pipeline.
 
+## Kafka integration: crash between ledger commit and offset commit
+
+[Run the broker-backed drill](projects/ticket_drop/KAFKA.md) to see a real one-partition
+consumer crash after its SQLite write. Read the broker offset before and after
+restart, then watch a late $30 refund bring the total to **$65.00** exactly once.
+This demonstrates at-least-once delivery with an idempotent sink on a disposable
+local broker, not production exactly-once delivery.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
-- [ ] Kafka: keyed orders, offsets, replay, dead-letter policy, local integration test.
+- [x] Kafka: keyed orders, broker-observed offset commits, crash/restart, and replay.
+- [ ] Kafka hardening: quarantine routing, schema evolution, and concurrent consumers.
 - [ ] dbt and Snowflake: raw/staging/mart, original-sale attribution, reconciliation, cost notes.
 - [ ] Airflow: interval-based backfill, rerun safety and freshness checks.
 - [ ] Databricks: Delta streaming replay and checkpoint comparison against the reference.
