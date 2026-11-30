@@ -88,6 +88,19 @@ standalone copy for static hosting, run
 `python tools/build_incident_desk.py <empty-dir> <public-commit-sha>`.
 The build pins its external evidence links to that public revision.
 
+To verify the currently hosted release against its pinned repository snapshot
+from a clone, run:
+
+```sh
+python tools/verify_incident_desk.py 0832fd9e06533e303bc04292fe69656dd4f10c9d
+python -m unittest discover -s tools -v
+```
+
+The verifier compares the public HTML and five assets byte for byte, including
+the recorded broker capture and its revision-pinned evidence links. A passing
+check authenticates the deployed bytes against the supplied commit; it does
+not rerun Kafka/dbt or replace browser interaction tests.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
