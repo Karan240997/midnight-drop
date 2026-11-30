@@ -13,7 +13,8 @@ import time
 
 from confluent_kafka import Consumer, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient, NewTopic
-from ledger import Event, incident, ingest, init, snapshot
+from ledger import Event, incident, init, snapshot
+from receipts import init_receipts, record
 
 CRASH = 77
 TOPIC = "midnight-drop"
@@ -31,6 +32,7 @@ def consume(endpoint, path, count, crash_offset):
         deadline = time.monotonic() + 30
         with closing(sqlite3.connect(path)) as db:
             init(db)
+            init_receipts(db)
             for _ in range(count):
                 msg = None
                 while msg is None and time.monotonic() < deadline:
@@ -42,7 +44,7 @@ def consume(endpoint, path, count, crash_offset):
                 event = Event(**json.loads(msg.value()))
                 if msg.partition() != 0 or msg.key().decode() != event.order_id:
                     raise ValueError("unexpected partition or order key")
-                accepted = ingest(db, [event])
+                accepted = record(db, msg.topic(), msg.partition(), msg.offset(), msg.key(), msg.value())
                 print(json.dumps({"topic": msg.topic(), "partition": msg.partition(),
                                   "offset": msg.offset(), "event_id": event.event_id,
                                   "accepted": accepted, **snapshot(db)}), flush=True)
@@ -60,7 +62,7 @@ def ports():
             sock.bind(("127.0.0.1", 0))
         return first.getsockname()[1], second.getsockname()[1]
 
-def run(kafka):
+def run(kafka, on_boundary=lambda db, topic, offset: None):
     env = {**os.environ, "KAFKA_OPTS": "-XX:-UseBASE64Intrinsics",
            "KAFKA_HEAP_OPTS": "-Xms128m -Xmx256m"}
     with tempfile.TemporaryDirectory(prefix="midnight-kafka-") as dirname:
@@ -144,6 +146,7 @@ group.initial.rebalance.delay.ms=0
                 attempt(1, 4, CRASH, [(4,1,4,6500)])
                 assert committed() == 4
                 print("LATE: new refund produced after original batch; durable $65.00, not yet acknowledged")
+                on_boundary(db, TOPIC, committed())
                 attempt(1, -1, 0, [(4,0,4,6500)])
                 assert committed() == 5
                 print("REFUND RESTART: same record delivered again, $65.00, next offset 5")
@@ -151,6 +154,7 @@ group.initial.rebalance.delay.ms=0
                 attempt(1, -1, 0, [(5,0,4,6500)])
                 assert committed() == 6
                 print("REFUND DUPLICATE: same business ID at new offset 5, $65.00, next offset 6")
+                on_boundary(db, TOPIC, committed())
                 del producer, admin
             except BaseException:
                 print(broker_log.read_text()[-12000:], file=sys.stderr)

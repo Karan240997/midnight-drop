@@ -37,21 +37,24 @@ def init(db: sqlite3.Connection) -> None:
     )""")
 
 
+def apply_event(db: sqlite3.Connection, e: Event) -> int:
+    """Apply one event inside a transaction owned by the caller."""
+    e.validate()
+    payload = json.dumps(asdict(e), sort_keys=True, separators=(",", ":"))
+    cur = db.execute(
+        "INSERT INTO event VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
+        (e.event_id, e.order_id, e.kind, e.cents, e.event_time, payload),
+    )
+    if cur.rowcount:
+        return 1
+    if db.execute("SELECT payload FROM event WHERE id = ?", (e.event_id,)).fetchone()[0] != payload:
+        raise Collision(f"conflicting event ID: {e.event_id}")
+    return 0
+
+
 def ingest(db: sqlite3.Connection, events: Iterable[Event]) -> int:
-    inserted = 0
     with db:
-        for e in events:
-            e.validate()
-            payload = json.dumps(asdict(e), sort_keys=True, separators=(",", ":"))
-            cur = db.execute(
-                "INSERT INTO event VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
-                (e.event_id, e.order_id, e.kind, e.cents, e.event_time, payload),
-            )
-            if cur.rowcount:
-                inserted += 1
-            elif db.execute("SELECT payload FROM event WHERE id = ?", (e.event_id,)).fetchone()[0] != payload:
-                raise Collision(f"conflicting event ID: {e.event_id}")
-    return inserted
+        return sum(apply_event(db, e) for e in events)
 
 
 def snapshot(db: sqlite3.Connection) -> dict[str, int]:

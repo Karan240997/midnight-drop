@@ -28,3 +28,5 @@ See [the Delta Lake recovery drill](delta/README.md) for update images, deletes 
 See [the warehouse reconciliation drill](warehouse/README.md) for equal-net duplicate detection.
 
 Start the live walkthrough with [the local interview console](console/README.md).
+
+See [Kafka-to-dbt integration](INTEGRATION.md) for the real local receipt-prefix and dated-mart proof.
