@@ -22,3 +22,5 @@ See the [Kafka crash drill](KAFKA.md) for the tested single-broker version of th
 See [the dbt warehouse replay](dbt/README.md) for the bounded late-data drill.
 
 See [the Airflow replay](airflow/README.md) for Chicago business days and atomic publication.
+
+See [the Delta Lake recovery drill](delta/README.md) for update images, deletes and version fencing.

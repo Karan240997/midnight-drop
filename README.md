@@ -44,6 +44,13 @@ and replay converges to $65. A clean full build agrees row for row.
 a late refund across Chicago's 25-hour fall-back day. When the gate fails, readers
 still see $95. Retry makes $65 visible and an older replay cannot replace it.
 
+## Delta Lake drill: the ghost $65
+
+[Run the local Delta recovery drill](projects/ticket_drop/delta/README.md). After a
+date correction and a delete, a postimage-only replay leaves **$130** instead of
+**$65**. Native change data, a pinned snapshot and a transactional cursor retire
+the stale date. No Spark or Databricks workspace is needed for this local drill.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
@@ -53,7 +60,8 @@ still see $95. Retry makes $65 visible and an older replay cannot replace it.
 - [ ] Snowflake: native SQL parity, attribution, and cost notes.
 - [x] Airflow local DAG: DST-safe replay, quality-gated publication, and stale retry rejection.
 - [ ] Deployed backfill: manifest discovery, scheduling, freshness, and warehouse integration.
-- [ ] Databricks: Delta streaming replay and checkpoint comparison against the reference.
+- [x] Local delta-rs: change data, rollback, source replacement and pinned rebuild.
+- [ ] Databricks: hosted CDF and Structured Streaming parity.
 - [ ] Interview demo: one-command startup, visible lag/late events/revenue, fault toggles, runbook.
 
 Each change should answer an interview question and include evidence that its
