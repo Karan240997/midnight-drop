@@ -6,6 +6,8 @@ are required for the first demo.
 
 ## Start here
 
+**[Open the public Incident Desk](https://midnight-drop-incident-desk.saikondapalli24.chatgpt.site)**. No sign-in or cloud account needed to use the browser demo.
+
 | If you have… | Do this |
 | --- | --- |
 | 2 minutes | Open the [Incident Desk](projects/ticket_drop/console/README.md). Predict what the warehouse should show after the crash, then inspect a captured run. |
