@@ -26,3 +26,5 @@ See [the Airflow replay](airflow/README.md) for Chicago business days and atomic
 See [the Delta Lake recovery drill](delta/README.md) for update images, deletes and version fencing.
 
 See [the warehouse reconciliation drill](warehouse/README.md) for equal-net duplicate detection.
+
+Start the live walkthrough with [the local interview console](console/README.md).

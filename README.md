@@ -58,6 +58,12 @@ to see a faulty MERGE produce five rows and a corrected MERGE produce three,
 with the same distinct IDs and net revenue. DuckDB verified; Snowflake parity
 is an explicit optional run against a disposable account.
 
+## Interview demo: open the incident desk
+
+[Start with the offline Incident Desk](projects/ticket_drop/console/README.md).
+Predict the restart offset, keep the old dashboard visible through a failed
+publication, and discover why two $65 reports can disagree. No login required.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
@@ -70,7 +76,7 @@ is an explicit optional run against a disposable account.
 - [ ] Deployed backfill: manifest discovery, scheduling, freshness, and warehouse integration.
 - [x] Local delta-rs: change data, rollback, source replacement and pinned rebuild.
 - [ ] Databricks: hosted CDF and Structured Streaming parity.
-- [ ] Interview demo: one-command startup, visible lag/late events/revenue, fault toggles, runbook.
+- [x] Offline interview console: simulated controls, reconciliation reveal, and native test references.
 
 Each change should answer an interview question and include evidence that its
 failure case works. Complete a project only after the documented demo runs

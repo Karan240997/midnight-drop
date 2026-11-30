@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An offline data engineering incident drill for a synthetic ticket drop.">
+<title>Midnight Drop | Incident Desk</title>
+<link rel="stylesheet" href="style.css">
+<script src="model.js" defer></script>
+<script src="desk.js" defer></script>
+</head>
+<body>
+<header class="line"><div class="wrap top"><strong>MD <span>/</span> INCIDENT DESK</strong><a href="#evidence">Read the test evidence ↓</a></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="hero">
+<div class="eyebrow"><span class="pulse" aria-hidden="true"></span> Offline engineering drill <span>·</span> Synthetic data</div>
+<h1 id="hero">Midnight<br><em>Drop.</em></h1>
+<p>The tickets sold. The consumer crashed. The dashboard says everything is fine. Prove it.</p>
+</section>
+<noscript><p>Enable JavaScript for the controls. The tested fixture summaries are still available below.</p></noscript>
+<section class="panel" aria-labelledby="replay-title">
+<div class="panel-header"><div><p class="eyebrow">01 / Incident simulator</p><h2 id="replay-title">Replay the failure</h2></div><span class="tag">Illustrative · No services run</span></div>
+<div id="telemetry" aria-live="polite" aria-atomic="true">
+<div class="metrics">
+<div><span>Next Kafka offset</span><strong id="committed">3</strong></div>
+<div><span>Record observed</span><strong id="offset">—</strong></div>
+<div><span>Staged candidate</span><strong id="staged">—</strong></div>
+<div class="accent"><span>Visible to Finance</span><strong id="served">$95.00</strong></div>
+</div>
+<p class="step" id="stage-title">Before the crash</p>
+<p class="note" id="note">The serving snapshot is already $95. The broker's next offset is 3.</p>
+</div>
+<div class="actions"><button id="advance" type="button" disabled>Crash before Kafka ACK</button><button id="reset" class="secondary" type="button" disabled>Reset scenario</button></div>
+</section>
+<section class="panel" aria-labelledby="ledger-title">
+<div class="panel-header"><div><p class="eyebrow">02 / Warehouse reveal</p><h2 id="ledger-title">Two dashboards say $65.</h2></div><span class="tag">Based on a local DuckDB run</span></div>
+<p class="note">Both show three distinct IDs. Which one should Finance trust?</p>
+<div class="metrics dual">
+<div><span>Ledger A · Net</span><strong id="net-a">$65.00</strong></div>
+<div><span>Ledger B · Net</span><strong id="net-b">$65.00</strong></div>
+</div>
+<details id="audit"><summary>Reveal the reconciliation</summary>
+<div class="audit-wrap"><table>
+<caption>Replay outcomes by ledger</caption>
+<thead><tr><th scope="col">Check</th><th scope="col">A · Broken</th><th scope="col">B · Correct</th></tr></thead>
+<tbody id="audit-body"><tr><th scope="row">Stored rows</th><td>5</td><td>3</td></tr><tr><th scope="row">Gross sales</th><td>$125.00</td><td>$95.00</td></tr><tr><th scope="row">Refunds</th><td>$60.00</td><td>$30.00</td></tr></tbody>
+</table></div>
+<p class="note">A duplicated sale and refund cancel in the total. Compare row multiplicity and the immutable payload, then advance the applied cursor only with the canonical write. <a href="../warehouse/README.md">Reproduce the warehouse test ↗</a>.</p>
+</details>
+</section>
+<section class="panel" id="evidence" aria-labelledby="evidence-title">
+<div class="panel-header"><div><p class="eyebrow">03 / Reproducibility</p><h2 id="evidence-title">What actually ran</h2></div></div>
+<div class="evidence">
+<article><h3>Kafka 4.4.0</h3><p>One local partition, commit-before-ACK crash. Offset 3 returned after restart, zero extra rows, $95 unchanged.</p><a href="../KAFKA.md">Broker instructions ↗</a></article>
+<article><h3>dbt + DuckDB</h3><p>Six real builds, full-refresh row parity. The old event-time filter missed a late refund; bounded replay reached $65.</p><a href="../dbt/README.md">dbt instructions ↗</a></article>
+<article><h3>Airflow 3.4.0</h3><p>Seven local DAG.test() runs. A blocked $65 candidate preserved $95; retry published across a 25-hour Chicago day.</p><a href="../airflow/README.md">Airflow instructions ↗</a></article>
+<article><h3>delta-rs 1.7.0</h3><p>Preimages and deletes removed the stale date that made the incorrect aggregate $130 instead of $65.</p><a href="../delta/README.md">Delta instructions ↗</a></article>
+</div>
+<p class="fine">These are independent local fixtures. No hosted Snowflake, Databricks, production traffic, or single end-to-end multi-engine pipeline is claimed.</p>
+</section>
+</main>
+<footer class="wrap">MIDNIGHT DROP / DATA ENGINEERING LAB</footer>
+</body>
+</html>
