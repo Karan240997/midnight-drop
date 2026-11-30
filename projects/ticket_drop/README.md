@@ -20,3 +20,5 @@
 See the [Kafka crash drill](KAFKA.md) for the tested single-broker version of this incident.
 
 See [the dbt warehouse replay](dbt/README.md) for the bounded late-data drill.
+
+See [the Airflow replay](airflow/README.md) for Chicago business days and atomic publication.

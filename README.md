@@ -38,6 +38,12 @@ local broker, not production exactly-once delivery.
 filter leaves the dashboard at $95. A bounded delivery sequence finds the refund,
 and replay converges to $65. A clean full build agrees row for row.
 
+## Airflow drill: protect the dashboard during an unsafe backfill
+
+[Run the Airflow day-replay drill](projects/ticket_drop/airflow/README.md) to stage
+a late refund across Chicago's 25-hour fall-back day. When the gate fails, readers
+still see $95. Retry makes $65 visible and an older replay cannot replace it.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
@@ -45,7 +51,8 @@ and replay converges to $65. A clean full build agrees row for row.
 - [ ] Kafka hardening: quarantine routing, schema evolution, and concurrent consumers.
 - [x] dbt + DuckDB: bounded incremental merge, late data, and clean-build reconciliation.
 - [ ] Snowflake: native SQL parity, attribution, and cost notes.
-- [ ] Airflow: interval-based backfill, rerun safety and freshness checks.
+- [x] Airflow local DAG: DST-safe replay, quality-gated publication, and stale retry rejection.
+- [ ] Deployed backfill: manifest discovery, scheduling, freshness, and warehouse integration.
 - [ ] Databricks: Delta streaming replay and checkpoint comparison against the reference.
 - [ ] Interview demo: one-command startup, visible lag/late events/revenue, fault toggles, runbook.
 
