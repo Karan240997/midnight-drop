@@ -4,7 +4,18 @@ A reproducible data engineering incident drill.
 Every dataset is synthetic. No paid accounts, credentials, or employer data
 are required for the first demo.
 
-## Midnight Drop: replay a ticket sale without inflating revenue
+## Start here
+
+| If you have… | Do this |
+| --- | --- |
+| 2 minutes | Open the [Incident Desk](projects/ticket_drop/console/README.md). Predict what the warehouse should show after the crash, then inspect a captured run. |
+| 10 minutes | Reconcile the [Kafka → SQLite → dbt proof](projects/ticket_drop/INTEGRATION.md), then run the reference ledger below. |
+| More time | Reproduce the failure in a local runtime and try the independent dbt, Airflow, Delta Lake, and warehouse drills. |
+
+The Incident Desk combines clearly labeled simulated controls and captured
+native output. Viewing it does not start a Kafka broker or run a warehouse.
+
+## Replay a ticket sale without inflating revenue
 
 A ticket drop opens at midnight. A consumer restarts, the broker redelivers
 orders, and a refund arrives out of event-time order. Can the revenue report
@@ -31,6 +42,14 @@ consumer crash after its SQLite write. Read the broker offset before and after
 restart, then watch a late $30 refund bring the total to **$65.00** exactly once.
 This demonstrates at-least-once delivery with an idempotent sink on a disposable
 local broker, not production exactly-once delivery.
+
+## Integrated drill: acknowledge before trusting a report
+
+[Run the Kafka → SQLite → dbt walkthrough](projects/ticket_drop/INTEGRATION.md).
+At next offset 4 the sink holds $65 while the acknowledged mart still shows
+$95. At next offset 6 both show $65, and exact reconciliation checks the
+receipt prefix and canonical rows. This is one local partition with a controlled
+crash; it is not a deployed warehouse.
 
 ## dbt drill: an old refund arrives after the watermark
 
@@ -62,7 +81,10 @@ is an explicit optional run against a disposable account.
 
 [Start with the offline Incident Desk](projects/ticket_drop/console/README.md).
 Predict the restart offset, keep the old dashboard visible through a failed
-publication, and discover why two $65 reports can disagree. No login required.
+publication, and discover why two $65 reports can disagree. No login required. To stage a
+standalone copy for static hosting, run
+`python tools/build_incident_desk.py <empty-dir> <public-commit-sha>`.
+The build pins its external evidence links to that public revision.
 
 ## Build sequence
 
