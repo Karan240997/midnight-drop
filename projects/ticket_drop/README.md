@@ -18,3 +18,5 @@
   measures signed event activity, not settlement or general-ledger revenue.
 
 See the [Kafka crash drill](KAFKA.md) for the tested single-broker version of this incident.
+
+See [the dbt warehouse replay](dbt/README.md) for the bounded late-data drill.

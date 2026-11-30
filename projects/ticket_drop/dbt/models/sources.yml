@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: arrivals
+models:
+  - name: canonical_events
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]

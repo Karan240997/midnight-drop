@@ -32,12 +32,19 @@ restart, then watch a late $30 refund bring the total to **$65.00** exactly once
 This demonstrates at-least-once delivery with an idempotent sink on a disposable
 local broker, not production exactly-once delivery.
 
+## dbt drill: an old refund arrives after the watermark
+
+[Run the dbt and DuckDB drill](projects/ticket_drop/dbt/README.md). The wrong event-time
+filter leaves the dashboard at $95. A bounded delivery sequence finds the refund,
+and replay converges to $65. A clean full build agrees row for row.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
 - [x] Kafka: keyed orders, broker-observed offset commits, crash/restart, and replay.
 - [ ] Kafka hardening: quarantine routing, schema evolution, and concurrent consumers.
-- [ ] dbt and Snowflake: raw/staging/mart, original-sale attribution, reconciliation, cost notes.
+- [x] dbt + DuckDB: bounded incremental merge, late data, and clean-build reconciliation.
+- [ ] Snowflake: native SQL parity, attribution, and cost notes.
 - [ ] Airflow: interval-based backfill, rerun safety and freshness checks.
 - [ ] Databricks: Delta streaming replay and checkpoint comparison against the reference.
 - [ ] Interview demo: one-command startup, visible lag/late events/revenue, fault toggles, runbook.
