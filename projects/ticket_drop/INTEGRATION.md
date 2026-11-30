@@ -41,5 +41,23 @@ need per-partition progress and should not assume numerically dense offsets.
 Existing dbt mart uses UTC, not Chicago business days. The acknowledgment
 and SQLite transaction are still separate. This is a local manifest/warehouse
 verification, not a transactional serving dashboard, production pipeline,
-Snowflake/Databricks deployment, or a throughput benchmark. The browser
-console remains a separate simulation.
+Snowflake/Databricks deployment, or a throughput benchmark. The browser controls do not run any engine: the incident simulator is
+illustrative and the broker-backed panel displays a static capture of this
+actual run. The generated artifact is deliberately deterministic and contains
+only synthetic counts, measured net values and the two raw-receipt digests.
+It is not cryptographically signed or independent attestation.
+
+## Refresh or verify the browser capture
+
+After the four dbt invocations and exact-row assertions pass, regenerate
+or compare the committed capture with:
+
+```sh
+python integrated_replay.py /path/to/kafka_2.13-4.4.0 --write-evidence console/native-capture.js
+python integrated_replay.py /path/to/kafka_2.13-4.4.0 --check-evidence console/native-capture.js
+node --test console/*.test.js
+```
+
+The second command returns nonzero if a fresh run differs byte for byte.
+The Node check rejects schema, counts, date, ordering and consistency
+regressions without requiring Kafka. It does not prove provenance by itself.

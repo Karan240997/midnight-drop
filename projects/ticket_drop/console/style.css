@@ -4,3 +4,11 @@
 /* Give a screen-share viewer a visible shortcut to the first drill. */
 .start{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .9rem;margin-top:1rem;border:1px solid var(--lime);border-radius:.6rem;font-weight:750;text-decoration:none}
 #replay{scroll-margin-block-start:1rem}
+
+/* The broker capture is independent of the illustrative drill above. */
+.native-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+#native-proof button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+#native-proof-digest{overflow-wrap:anywhere;color:var(--lime)}
+#native-proof-details p{max-width:65ch}
+@media(max-width:850px){.native-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:500px){.native-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

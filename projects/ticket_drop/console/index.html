@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="style.css">
 <script src="model.js" defer></script>
 <script src="desk.js" defer></script>
+<script src="native-capture.js" defer></script>
+<script src="native-proof.js" defer></script>
 </head>
 <body>
 <header class="line"><div class="wrap top"><strong>MD <span>/</span> INCIDENT DESK</strong><a href="#evidence">Read the test evidence</a></div></header>
@@ -49,17 +51,37 @@
 <p class="note">A duplicated sale and refund cancel in the total. Compare row multiplicity and the immutable payload, then advance the applied cursor only with the canonical write. <a href="../warehouse/README.md">Reproduce the warehouse test</a>.</p>
 </details>
 </section>
+<section class="panel" id="native-proof" aria-labelledby="native-proof-title">
+<div class="panel-header"><div><p class="eyebrow">03 / Broker-backed test</p><h2 id="native-proof-title">The sink is right. The mart is not ready.</h2></div><span class="tag">Captured local run · Not live</span></div>
+<p class="note">Compare two checkpoints from a real Kafka → SQLite → dbt/DuckDB run. The controls read the captured fixture; they do not connect to services.</p>
+<p id="native-proof-status" class="note">JavaScript is required to view the captured checkpoints.</p>
+<div id="native-proof-content" hidden>
+<div class="actions" role="group" aria-label="Select captured checkpoint">
+<button type="button" class="secondary" aria-pressed="true" data-native-boundary>Crash before late refund ACK</button>
+<button type="button" class="secondary" aria-pressed="false" data-native-boundary>After replay and redelivery</button>
+</div>
+<div aria-live="polite" aria-atomic="true">
+<div class="metrics native-metrics" id="native-proof-metrics"></div>
+<p id="native-proof-caption" class="note"></p>
+</div>
+<details id="native-proof-details"><summary>Inspect manifest and exact-row checks</summary>
+<p>UTC reporting day: <time id="native-proof-day"></time>. Ordered raw-receipt manifest SHA-256: <code id="native-proof-digest"></code>.</p>
+<p class="note">At the final checkpoint, an empty incremental replay and a clean full refresh matched the exact canonical and UTC-day rows. The hash identifies the acknowledged receipt bytes; it is not a digital signature.</p>
+</details>
+</div>
+<p class="fine">One disposable broker, one contiguous partition, one writer, and synthetic orders. <a href="../INTEGRATION.md">Reproduce the captured run</a>.</p>
+</section>
 <section class="panel" id="evidence" aria-labelledby="evidence-title">
-<div class="panel-header"><div><p class="eyebrow">03 / Reproducibility</p><h2 id="evidence-title">What actually ran</h2></div></div>
+<div class="panel-header"><div><p class="eyebrow">04 / Reproducibility</p><h2 id="evidence-title">What actually ran</h2></div></div>
 <div class="evidence">
 <article><h3>Kafka 4.4.0</h3><p>One local partition, commit-before-ACK crash. Offset 3 returned after restart, zero extra rows, $95 unchanged.</p><a href="../KAFKA.md">Broker instructions</a></article>
 <article><h3>dbt + DuckDB</h3><p>Six real builds, full-refresh row parity. The old event-time filter missed a late refund; bounded replay reached $65.</p><a href="../dbt/README.md">dbt instructions</a></article>
 <article><h3>Airflow 3.4.0</h3><p>Seven local DAG.test() runs. A blocked $65 candidate preserved $95; retry published across a 25-hour Chicago day.</p><a href="../airflow/README.md">Airflow instructions</a></article>
 <article><h3>delta-rs 1.7.0</h3><p>Preimages and deletes removed the stale date that made the incorrect aggregate $130 instead of $65.</p><a href="../delta/README.md">Delta instructions</a></article>
 </div>
-<p class="fine">These are independent local fixtures. No hosted Snowflake, Databricks, production traffic, or single end-to-end multi-engine pipeline is claimed.</p>
+<p class="fine">The four exercises above are independent fixtures. The captured integrated proof combines only Kafka, SQLite and dbt/DuckDB. No hosted Snowflake, Databricks, production traffic, or single end-to-end multi-engine pipeline is claimed.</p>
 </section>
 </main>
-<footer class="wrap">MIDNIGHT DROP / DATA ENGINEERING LAB</footer>
+<footer class="wrap">MIDNIGHT DROP / REPLAY ENGINEERING</footer>
 </body>
 </html>
