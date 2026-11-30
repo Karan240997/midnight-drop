@@ -51,13 +51,21 @@ date correction and a delete, a postimage-only replay leaves **$130** instead of
 **$65**. Native change data, a pinned snapshot and a transactional cursor retire
 the stale date. No Spark or Databricks workspace is needed for this local drill.
 
+## Warehouse drill: two dashboards report $65
+
+[Run the warehouse reconciliation drill](projects/ticket_drop/warehouse/README.md)
+to see a faulty MERGE produce five rows and a corrected MERGE produce three,
+with the same distinct IDs and net revenue. DuckDB verified; Snowflake parity
+is an explicit optional run against a disposable account.
+
 ## Build sequence
 
 - [x] Synthetic event contract, deterministic incident and reference ledger.
 - [x] Kafka: keyed orders, broker-observed offset commits, crash/restart, and replay.
 - [ ] Kafka hardening: quarantine routing, schema evolution, and concurrent consumers.
 - [x] dbt + DuckDB: bounded incremental merge, late data, and clean-build reconciliation.
-- [ ] Snowflake: native SQL parity, attribution, and cost notes.
+- [x] Warehouse reference: equal-total duplicate replay, exact-row gate and atomic cursor.
+- [ ] Snowflake: verify native parity, refunds by original sale date, and cost notes.
 - [x] Airflow local DAG: DST-safe replay, quality-gated publication, and stale retry rejection.
 - [ ] Deployed backfill: manifest discovery, scheduling, freshness, and warehouse integration.
 - [x] Local delta-rs: change data, rollback, source replacement and pinned rebuild.
