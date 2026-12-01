@@ -79,6 +79,10 @@ to see a faulty MERGE produce five rows and a corrected MERGE produce three,
 with the same distinct IDs and net revenue. DuckDB verified; Snowflake parity
 is an explicit optional run against a disposable account.
 
+## Publication drill: the newer build erased a refund
+
+[Run the two-partition SQLite drill](projects/ticket_drop/PUBLICATION.md). Two builds read four receipts each, but only one sees the late refund. The publication transaction keeps $65 visible rather than letting a newer finish time silently restore $95. This local drill is separate from the one-partition broker/dbt replay and hosted demo.
+
 ## Interview demo: open the incident desk
 
 [Start with the offline Incident Desk](projects/ticket_drop/console/README.md).
