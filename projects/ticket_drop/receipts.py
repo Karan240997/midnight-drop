@@ -47,6 +47,29 @@ def record(db, topic, partition, offset, key, value):
         return apply_event(db, event)
 
 
+
+def acknowledged_offsets(topic, partitions, results):
+    """Validate a frozen consumer-group readback before using it as a frontier.
+
+    A commit response and an independent committed-offset read are not
+    interchangeable. Uninitialized offsets and ambiguous evidence fail closed.
+    """
+    expected = frozenset(partitions)
+    if not expected or any(type(partition) is not int or partition < 0 for partition in expected):
+        raise ValueError("invalid expected partition set")
+    observed = {}
+    for result in results:
+        partition, offset = result.partition, result.offset
+        if (result.error is not None or result.topic != topic
+                or type(partition) is not int or partition not in expected
+                or partition in observed or type(offset) is not int or offset < 0):
+            raise ValueError("invalid committed-offset readback")
+        observed[partition] = offset
+    if observed.keys() != expected:
+        raise ValueError("incomplete committed-offset readback")
+    return observed
+
+
 def prefix(db, topic, frontier):
     if type(frontier) is not int or frontier < 0:
         raise ValueError("frontier must be nonnegative")
