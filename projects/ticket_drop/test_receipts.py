@@ -3,9 +3,10 @@ from datetime import date, datetime
 import json
 import sqlite3
 import unittest
+from types import SimpleNamespace
 
 from ledger import Collision, incident, init, snapshot
-from receipts import init_receipts, manifest, prefix, record
+from receipts import acknowledged_offsets, init_receipts, manifest, prefix, record
 
 
 class ReceiptTest(unittest.TestCase):
@@ -51,3 +52,31 @@ class ReceiptTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "gap"):
             prefix(self.db, "tickets", 3)
         self.assertEqual(prefix(self.db, "tickets", 1)[0].offset, 0)
+
+
+class AcknowledgedOffsetsTest(unittest.TestCase):
+    @staticmethod
+    def result(partition, offset, *, topic="tickets", error=None):
+        return SimpleNamespace(topic=topic, partition=partition, offset=offset, error=error)
+
+    def test_exact_nonnegative_vector_in_any_order(self):
+        self.assertEqual(
+            acknowledged_offsets("tickets", (0, 1), [self.result(1, 2), self.result(0, 0)]),
+            {0: 0, 1: 2},
+        )
+
+    def test_unusable_readback_never_yields_a_frontier(self):
+        first, second = self.result(0, 3), self.result(1, 2)
+        cases = {
+            "empty": [],
+            "missing": [first],
+            "duplicate": [first, first, second],
+            "extra": [first, second, self.result(2, 1)],
+            "wrong topic": [first, self.result(1, 2, topic="other")],
+            "partition error": [first, self.result(1, 2, error=ValueError("group denied"))],
+            "uninitialized": [first, self.result(1, -1001)],
+            "ambiguous": [first, self.result(1, True)],
+        }
+        for name, rows in cases.items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "readback"):
+                acknowledged_offsets("tickets", (0, 1), rows)
