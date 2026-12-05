@@ -29,7 +29,11 @@ replay is safe; different bytes at one coordinate or a different business
 payload at the same business ID fail. A missing transport coordinate fails
 even when its business event was a duplicate. The controlled harness stops
 consumption at each observation so the Kafka acknowledgment does not move
-during the SQLite read. It hashes the ordered receipts and imports their
+during the SQLite read. The independent group readback must return exactly
+one entry for every expected topic-partition, with a nonnegative next offset
+and no entry error. Missing, duplicate, wrong-topic and uninitialized
+readbacks fail closed. This guard does not make the Kafka and SQLite reads
+atomic; the fixture still freezes the consumer. It hashes the ordered receipts and imports their
 parsed projection, comparing every typed landing row and canonical row, not
 only aggregate revenue. Empty incremental replay and clean full refresh must
 produce the exact same dated mart result. A deliberately wrong UTC day fails
