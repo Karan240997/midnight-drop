@@ -14,7 +14,7 @@ import time
 from confluent_kafka import Consumer, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient, NewTopic
 from ledger import Event, incident, init, snapshot
-from receipts import init_receipts, record
+from receipts import acknowledged_offsets, init_receipts, record
 
 CRASH = 77
 TOPIC = "midnight-drop"
@@ -120,7 +120,8 @@ group.initial.rebalance.delay.ms=0
                 def committed():
                     client = consumer(endpoint)
                     try:
-                        return client.committed([TopicPartition(TOPIC, 0)], timeout=10)[0].offset
+                        results = client.committed([TopicPartition(TOPIC, 0)], timeout=10)
+                        return acknowledged_offsets(TOPIC, (0,), results)[0]
                     finally:
                         client.close()
                 def attempt(size, crash, expected_rc, expected):
