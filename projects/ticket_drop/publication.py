@@ -14,9 +14,9 @@ def _encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
 
-def build(db, topic, generation, next_offsets):
+def dense_receipts(db, topic, next_offsets):
     """Rebuild from one sink snapshot. Only this nontransactional fixture is dense."""
-    if not topic or not generation or not next_offsets or any(
+    if not topic or not next_offsets or any(
         type(p) is not int or p < 0 or type(n) is not int or n < 0
         for p, n in next_offsets.items()
     ):
@@ -36,6 +36,14 @@ def build(db, topic, generation, next_offsets):
         receipts, ((p, i) for p, n in pieces for i in range(n)), strict=True
     )):
         raise ValueError("invalid dense receipt coordinates")
+    return receipts
+
+
+def build(db, topic, generation, next_offsets):
+    if not generation:
+        raise ValueError("invalid source generation")
+    receipts = dense_receipts(db, topic, next_offsets)
+    pieces = sorted(next_offsets.items())
     with closing(sqlite3.connect(":memory:")) as scratch:
         init_ledger(scratch)
         ingest(scratch, (r.event() for r in receipts))

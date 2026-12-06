@@ -30,10 +30,10 @@ coverage. Do not combine old marts by adding rows. A bad already-published
 snapshot needs an explicit correction and audit decision, not a lower offset
 silently authorized by changing the clock.
 
-**Limits:** Existing [broker/dbt proof](INTEGRATION.md) still runs for one
-partition. This separate drill runs real SQLite with five locally inserted
-synthetic receipts; it does not consume two live Kafka partitions or change
-the hosted demo. It assumes the local builder and fixed source configuration
+**Limits:** This drill runs real SQLite with five locally inserted synthetic
+receipts. For a separate real-broker test of acknowledgment timing and
+exact dbt rows, see the [two-partition replay](PARTITION_REPLAY.md). Neither
+changes the hosted demo. It assumes the local builder and fixed source configuration
 are trusted and does not authenticate manifests or derive Kafka generation
 from cluster metadata. `read_committed` Kafka can skip offsets for transaction
 markers or aborted records, so the dense-prefix check here is not a general
