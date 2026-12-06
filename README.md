@@ -124,3 +124,5 @@ failure case works. Complete a project only after the documented demo runs
 end to end. Report integration test results separately from local unit tests.
 
 See [design notes](projects/ticket_drop/README.md) for decisions and limits.
+
+[Native two-partition refund replay](projects/ticket_drop/PARTITION_REPLAY.md): watch SQLite reach $65 while the verified broker cut still publishes $95, then replay the refund and publish $65.
