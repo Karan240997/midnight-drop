@@ -53,6 +53,11 @@ $95. At next offset 6 both show $65, and exact reconciliation checks the
 receipt prefix and canonical rows. This is one local partition with a controlled
 crash; it is not a deployed warehouse.
 
+The separate [two-partition drill](projects/ticket_drop/PARTITION_REPLAY.md)
+also stops a process after the $65 warehouse commit but before publication.
+Readers stay on the $95 revision until a fresh verification advances the
+pointer; rerunning publication does not advance it again.
+
 ## dbt drill: an old refund arrives after the watermark
 
 [Run the dbt and DuckDB drill](projects/ticket_drop/dbt/README.md). The wrong event-time

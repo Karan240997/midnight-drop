@@ -19,6 +19,7 @@ from publication import build, dense_receipts, init_publication, publish, read
 from receipts import acknowledged_offsets, init_receipts, record
 
 PARTITIONS = (0, 1)
+WAREHOUSE_EXIT = 94
 
 
 def cut(endpoint, partitions=PARTITIONS):
@@ -83,7 +84,7 @@ def run(kafka):
         step(0, 1, True, 9500, event=refund)
         assert cut(endpoint) == {0: 2, 1: 1}
 
-        def build_at(ordinal, frontier, eligible, expected_net, expected_revision):
+        def build_at(ordinal, frontier, eligible, expected_net, expected_revision, *, crash_before_publish=False):
             # Writers are idle at these cut points; this is not an atomic snapshot across stores.
             assert cut(endpoint) == frontier
             with closing(sqlite3.connect(path)) as db:
@@ -105,12 +106,34 @@ def run(kafka):
             # to the cut and is not reused as an incremental broker checkpoint.
             destination = work / f"{ordinal}.duckdb"
             mart.setup(destination, rows)
-            events, daily = mart.entry(destination, len(rows), full=True)
+            if crash_before_publish:
+                with closing(sqlite3.connect(path)) as reader:
+                    prior = read(reader)
+                assert prior is not None and prior[0] == expected_revision
+                child = subprocess.run(
+                    [sys.executable, __file__, "warehouse-crash", str(destination), str(len(rows))],
+                    text=True, capture_output=True, timeout=100,
+                )
+                assert child.returncode == WAREHOUSE_EXIT, child
+                print(child.stdout, end="", flush=True)
+                # Fresh connections independently prove that the output survived
+                # and that readers are still pinned to their previous revision.
+                assert mart.cursor(destination) == len(rows)
+                with closing(sqlite3.connect(path)) as reader:
+                    assert read(reader) == prior
+                events, daily = mart.state(destination)
+            else:
+                events, daily = mart.entry(destination, len(rows), full=True)
             expected_daily = [(date(2026, 11, 23), 11000, 11000 - expected_net,
                                expected_net, len(canonical))]
             assert events == sorted(canonical.values()) and daily == expected_daily
             assert json.loads(candidate)["output"]["daily_net_and_count"] == [
                 ["2026-11-23", expected_net, len(canonical)]]
+            if crash_before_publish:
+                print("Warehouse survived process exit; readers remain at revision "
+                      f"{prior[0]} until publication.", flush=True)
+                with closing(sqlite3.connect(path)) as db:
+                    assert cut(endpoint) == frontier and build(db, TOPIC, generation, frontier) == candidate
             with closing(sqlite3.connect(path)) as publisher:
                 assert publish(publisher, candidate, expected_revision) == "published"
                 revision, visible = read(publisher)
@@ -124,7 +147,8 @@ def run(kafka):
         step(1, 1, False, 6500, event=sale_b)
         before = build_at("before", {0: 2, 1: 2}, [1, 2, 3, 5], 9500, 0)
         step(0, 2, False, 6500)
-        after = build_at("after", {0: 3, 1: 2}, [1, 2, 3, 4, 5], 6500, 1)
+        after = build_at("after", {0: 3, 1: 2}, [1, 2, 3, 4, 5], 6500, 1,
+                         crash_before_publish=True)
         assert set(after) - set(before) == {4}
         assert not [seq for seq in after if seq > max(before)]
         print("Scalar max-arrival watermark would miss the newly eligible refund.", flush=True)
@@ -136,6 +160,10 @@ if __name__ == "__main__":
         raise SystemExit("Run with assertions enabled (do not use Python -O).")
     if len(sys.argv) == 2:
         run(Path(sys.argv[1]).resolve())
+    elif len(sys.argv) == 4 and sys.argv[1] == "warehouse-crash":
+        _, _, database, through = sys.argv
+        mart.entry(Path(database), int(through), full=True)
+        os._exit(WAREHOUSE_EXIT)
     elif len(sys.argv) == 7 and sys.argv[1] == "worker":
         _, _, endpoint, db_path, p_id, offset, crash = sys.argv
         worker(endpoint, db_path, int(p_id), int(offset), bool(int(crash)))
