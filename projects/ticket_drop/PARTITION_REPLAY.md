@@ -27,6 +27,15 @@ mart, checks exact canonical and UTC-day rows, and advances the local
 SQLite publication pointer. Replay from the authoritative next offset
 does not apply the refund twice. Both dbt builds pass five checks.
 
+The second cut also exercises a **separate publication failure**. A fresh
+subprocess runs dbt and exits abruptly with code 94 after the DuckDB mart
+and its local cursor commit, before any pointer update. Fresh connections
+assert that DuckDB has the four canonical events and $65, while the SQLite
+pointer still references the exact prior $95 manifest. The parent checks
+that broker coverage and manifest bytes still agree before advancing the
+pointer; repeating that update is a no-op. The parent is the deterministic
+recovery orchestrator, not a daemon restart implementation.
+
 **Operator decision:** Publish only from verified partition coverage. With
 the first cut, max(eligible arrival) is 5; looking for arrivals > 5 at the
 second cut finds zero, even though arrival 4 just became eligible. For this
