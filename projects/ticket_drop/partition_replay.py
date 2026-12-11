@@ -12,6 +12,7 @@ import sys
 from confluent_kafka import Producer, TopicPartition
 from confluent_kafka.admin import AdminClient, NewTopic
 
+from incremental_projection import advance, init_projection, stored_cut
 from integrated_replay import mart
 from kafka_restart import CRASH, TOPIC, consumer, local_broker
 from ledger import Event, init, snapshot
@@ -52,6 +53,9 @@ def run(kafka):
         assert set(parts) == set(PARTITIONS)
         producer = Producer({"bootstrap.servers": endpoint, "enable.idempotence": True})
         path = work / "ledger.sqlite3"
+        projection = work / "projection.sqlite3"
+        with closing(sqlite3.connect(projection)) as db:
+            init_projection(db)
         order = {}
         with closing(sqlite3.connect(path)) as db:
             init(db)
@@ -92,6 +96,20 @@ def run(kafka):
                 candidate = build(db, TOPIC, generation, frontier)
                 sink_net = snapshot(db)["net_cents"]
             assert sink_net == 6500
+            expected_delta = (4, 3) if ordinal == "before" else (1, 1)
+            with closing(sqlite3.connect(projection)) as db:
+                assert advance(db, TOPIC, generation, frontier, receipts) == expected_delta
+            # Reopen the target to exercise durable progress and an idempotent retry.
+            with closing(sqlite3.connect(projection)) as db:
+                assert stored_cut(db) == (TOPIC, generation, frontier)
+                assert advance(db, TOPIC, generation, frontier, receipts) == (0, 0)
+                output = json.loads(candidate)["output"]
+                projected_events = [json.loads(row[0]) for row in
+                                    db.execute("SELECT payload FROM event ORDER BY id")]
+                assert projected_events == output["events"]
+                assert snapshot(db)["net_cents"] == expected_net
+            print(f"Incremental projection: receipts={expected_delta[0]}; "
+                  f"new events={expected_delta[1]}; retry=0", flush=True)
             by_arrival = sorted(receipts, key=lambda row: order[row.partition, row.offset])
             ids = [order[row.partition, row.offset] for row in by_arrival]
             assert ids == eligible
