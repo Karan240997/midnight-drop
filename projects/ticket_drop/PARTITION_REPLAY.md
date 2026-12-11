@@ -27,6 +27,15 @@ mart, checks exact canonical and UTC-day rows, and advances the local
 SQLite publication pointer. Replay from the authoritative next offset
 does not apply the refund twice. Both dbt builds pass five checks.
 
+A separate SQLite reference projection uses the previous and new next offsets
+to apply only newly eligible coordinates. On the first cut it imports four
+receipts (three new logical events); on the next cut it imports exactly one:
+partition 0, offset 2, the previously unacknowledged refund. Each batch and its
+cursor commit in one local transaction. Reopening the database produces the same
+canonical rows as the audited full rebuild, and repeating a cut adds nothing.
+Unit tests also prove a conflicting event after the refund rolls back both the
+refund and the cursor. This projection is not the finance publication pointer.
+
 The second cut also exercises a **separate publication failure**. A fresh
 subprocess runs dbt and exits abruptly with code 94 after the DuckDB mart
 and its local cursor commit, before any pointer update. Fresh connections
@@ -40,11 +49,12 @@ recovery orchestrator, not a daemon restart implementation.
 the first cut, max(eligible arrival) is 5; looking for arrivals > 5 at the
 second cut finds zero, even though arrival 4 just became eligible. For this
 proof, dbt uses full refresh and a dense sequence scoped to each cut. It
-does not reuse that sequence as a global checkpoint.
+does not reuse that sequence as a global checkpoint. The reference projection
+advances by broker coordinate and trusts the already-validated immutable receipt
+prefix; the existing publication gate still reads and checks the full cut.
 
 **Limits:** One loopback broker, synthetic nontransactional input, two
 explicitly assigned partitions, and a single writer at each observed cut.
 No ownership transfer, transactional offset gaps, persistent
-incarnation registry, cross-store atomic snapshot, incremental multi-partition
-mart, or hosted console change is covered. The existing one-partition
+incarnation registry, cross-store atomic snapshot, incremental dbt materialization, or hosted console change is covered. The existing one-partition
 [restart and incremental dbt demo](INTEGRATION.md) is separate.

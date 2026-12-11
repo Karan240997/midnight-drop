@@ -16,7 +16,7 @@ jobs:
       - name: Receipt, ledger and publication tests
         working-directory: projects/ticket_drop
         run: |
-          python -m unittest -v test_publication test_ledger test_receipts
+          python -m unittest -v test_publication test_ledger test_receipts test_incremental_projection
           python publication.py
       - name: Offline Incident Desk tests
         run: node --test projects/ticket_drop/console/*.test.js
